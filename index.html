@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIROSPEC | Predict · Prevent · Protect</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #050711;
+      --surface: rgba(12,14,28,0.85);
+      --border: rgba(255,255,255,0.06);
+      --text: #f0f2ff;
+      --muted: #6b7492;
+      --violet: #7c3aed;
+      --indigo: #4f46e5;
+      --cyan: #06b6d4;
+      --teal: #14b8a6;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --lime: #84cc16;
+      --emerald: #10b981;
+      --blue: #3b82f6;
+      --fuchsia: #d946ef;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* ═══════════════════════════════════
+       ANIMATED BACKGROUND CANVAS LAYER
+    ═══════════════════════════════════ */
+    #bgCanvas {
+      position: fixed; inset: 0;
+      z-index: 0; pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* ── background SVG imagery ── */
+    .bg-imagery {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+    }
+    .bg-dna {
+      position: absolute;
+      opacity: 0.07;
+      animation: dnaFloat 20s ease-in-out infinite;
+    }
+    .bg-dna:nth-child(1) { left: -80px; top: 10%; animation-delay: 0s; }
+    .bg-dna:nth-child(2) { right: -60px; top: 40%; animation-delay: -10s; transform: scaleX(-1); }
+    .bg-dna:nth-child(3) { left: 30%; bottom: -80px; animation-delay: -5s; transform: rotate(90deg); opacity:0.04; }
+
+    .bg-virus {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.04;
+      animation: virusFloat 25s ease-in-out infinite;
+    }
+    .bg-virus::before, .bg-virus::after {
+      content:''; position:absolute; background: inherit;
+      border-radius: 50%;
+    }
+    .bg-virus:nth-child(4) { width:180px;height:180px; background:var(--rose); top:15%;right:15%; animation-delay:-7s; }
+    .bg-virus:nth-child(5) { width:120px;height:120px; background:var(--cyan); top:60%;left:8%; animation-delay:-13s; }
+    .bg-virus:nth-child(6) { width:90px;height:90px; background:var(--violet); bottom:20%;right:25%; animation-delay:-3s; }
+
+    /* glow orbs */
+    .orb {
+      position: fixed; border-radius:50%; filter:blur(100px); pointer-events:none; z-index:1;
+      animation: orbDrift 18s ease-in-out infinite;
+    }
+    .orb-1 { width:600px;height:600px;top:-20%;left:-15%; background:rgba(124,58,237,0.12); }
+    .orb-2 { width:450px;height:450px;bottom:-15%;right:-10%; background:rgba(6,182,212,0.1); animation-delay:-9s; animation-duration:22s; }
+    .orb-3 { width:350px;height:350px;top:40%;left:40%; background:rgba(244,63,94,0.07); animation-delay:-4s; animation-duration:16s; }
+
+    @keyframes orbDrift {
+      0%,100%{ transform:translate(0,0) scale(1); }
+      33%{ transform:translate(30px,-40px) scale(1.08); }
+      66%{ transform:translate(-20px,25px) scale(0.92); }
+    }
+    @keyframes dnaFloat {
+      0%,100%{ transform:translateY(0); }
+      50%{ transform:translateY(-24px); }
+    }
+    @keyframes virusFloat {
+      0%,100%{ transform:translate(0,0) scale(1) rotate(0deg); }
+      33%{ transform:translate(15px,-20px) scale(1.1) rotate(60deg); }
+      66%{ transform:translate(-12px,15px) scale(0.9) rotate(120deg); }
+    }
+
+    /* ── grid overlay ── */
+    body::before {
+      content:''; position:fixed; inset:0; z-index:1; pointer-events:none;
+      background-image:
+        repeating-linear-gradient(0deg,rgba(255,255,255,0.012) 0,rgba(255,255,255,0.012) 1px,transparent 1px,transparent 60px),
+        repeating-linear-gradient(90deg,rgba(255,255,255,0.012) 0,rgba(255,255,255,0.012) 1px,transparent 1px,transparent 60px);
+    }
+
+    /* ═══════════════════════════════════
+       LAYOUT
+    ═══════════════════════════════════ */
+    .page-wrap {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── TOP NAV ── */
+    .topnav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 40px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      backdrop-filter: blur(12px);
+      background: rgba(5,7,17,0.6);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .logo-wrap {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .logo-mark {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--violet), var(--cyan));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 0 30px rgba(124,58,237,0.4);
+      animation: logoBeat 3s ease-in-out infinite;
+    }
+    @keyframes logoBeat {
+      0%,100%{ box-shadow:0 0 20px rgba(124,58,237,0.3); }
+      50%{ box-shadow:0 0 50px rgba(124,58,237,0.6), 0 0 80px rgba(6,182,212,0.2); }
+    }
+    .logo-text { font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; letter-spacing:-0.5px;
+      background: linear-gradient(130deg, var(--violet), var(--cyan), var(--lime));
+      -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .logo-sub { font-size:0.58rem; color:var(--muted); letter-spacing:3px; text-transform:uppercase; margin-top:-2px; }
+    .nav-links { display:flex; gap:6px; }
+    .nav-link { padding:8px 18px; border-radius:50px; font-size:0.78rem; font-weight:500;
+      color:var(--muted); cursor:pointer; transition:0.2s; border:none; background:transparent; font-family:'Inter',sans-serif; }
+    .nav-link:hover { color:var(--text); background:rgba(255,255,255,0.06); }
+
+    /* ═══════════════════════════════════
+       HERO AREA
+    ═══════════════════════════════════ */
+    .hero-section {
+      display: grid; grid-template-columns: 1.2fr 1fr;
+      gap: 0; min-height: calc(100vh - 73px);
+    }
+    .hero-left {
+      padding: 64px 56px 64px 48px;
+      display: flex; flex-direction: column; justify-content: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .overline {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px; border-radius: 60px;
+      border: 1px solid rgba(6,182,212,0.3);
+      background: rgba(6,182,212,0.08);
+      font-size: 0.7rem; font-weight:600; color:var(--cyan);
+      letter-spacing: 2px; text-transform: uppercase;
+      margin-bottom: 28px; width: fit-content;
+      animation: slideIn 0.8s ease both;
+    }
+    .overline-dot { width:6px; height:6px; border-radius:50%; background:var(--cyan); animation:pulse 1.5s ease infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.2} }
+    @keyframes slideIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+    .hero-h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(3.2rem, 5vw, 5.2rem);
+      font-weight: 800; line-height: 0.95;
+      letter-spacing: -2px;
+      background: linear-gradient(125deg, #e0d7ff 0%, var(--cyan) 40%, var(--lime) 80%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      margin-bottom: 10px;
+      animation: slideIn 0.8s ease 0.1s both;
+    }
+    .hero-tagline {
+      font-size: 0.78rem; font-weight:600; letter-spacing:5px;
+      color: var(--muted); text-transform:uppercase;
+      margin-bottom: 24px;
+      animation: slideIn 0.8s ease 0.2s both;
+    }
+    .hero-desc {
+      font-size: 1rem; line-height:1.8; color: rgba(240,242,255,0.65);
+      max-width: 540px; margin-bottom: 36px;
+      animation: slideIn 0.8s ease 0.3s both;
+    }
+
+    /* pill grid - different shapes */
+    .pills {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 44px;
+      animation: slideIn 0.8s ease 0.4s both;
+    }
+    .pill {
+      padding: 7px 18px; border-radius: 8px;
+      font-size: 0.75rem; font-weight: 600; cursor: default;
+      border: 1px solid; transition: 0.25s; letter-spacing: 0.3px;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .pill:hover { transform: translateY(-2px); }
+    .pill-v { border-color:rgba(124,58,237,0.4); background:rgba(124,58,237,0.1); color:#c4b5fd; border-radius:4px; }
+    .pill-c { border-color:rgba(6,182,212,0.4); background:rgba(6,182,212,0.1); color:#67e8f9; border-radius:60px; }
+    .pill-r { border-color:rgba(244,63,94,0.3); background:rgba(244,63,94,0.08); color:#fda4af; border-radius:14px; }
+    .pill-g { border-color:rgba(132,204,22,0.3); background:rgba(132,204,22,0.08); color:#bef264; border-radius:2px; }
+    .pill-a { border-color:rgba(245,158,11,0.3); background:rgba(245,158,11,0.08); color:#fcd34d; border-radius:20px; }
+    .pill-f { border-color:rgba(217,70,239,0.3); background:rgba(217,70,239,0.08); color:#f0abfc; border-radius:10px; }
+
+    /* stats row */
+    .stats-strip {
+      display: flex; gap: 36px; flex-wrap: wrap;
+      animation: slideIn 0.8s ease 0.5s both;
+    }
+    .stat-unit { }
+    .stat-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 2rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--violet), var(--cyan));
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      line-height: 1;
+    }
+    .stat-label { font-size: 0.65rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+
+    /* ── mini chart preview ── */
+    .chart-preview {
+      margin-top: 40px;
+      padding: 18px 20px 12px;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px;
+      animation: slideIn 0.8s ease 0.6s both;
+    }
+    .cp-label { font-size:0.65rem; color:var(--muted); font-family:'Space Mono',monospace; margin-bottom:10px; letter-spacing:1px; }
+
+    /* ═══════════════════════════════════
+       AUTH PANEL
+    ═══════════════════════════════════ */
+    .auth-panel {
+      display: flex; align-items: center; justify-content: center;
+      padding: 40px 48px;
+      background: rgba(12,14,28,0.5);
+      backdrop-filter: blur(20px);
+    }
+    .auth-box {
+      width: 100%; max-width: 400px;
+      background: rgba(15,17,38,0.8);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(124,58,237,0.1);
+    }
+    .auth-header {
+      padding: 28px 28px 0;
+    }
+    .auth-title { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:700; margin-bottom:4px; }
+    .auth-sub { font-size:0.78rem; color:var(--muted); }
+    .auth-tabs {
+      display: flex; margin: 20px 28px 0; gap:0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .tab-btn {
+      flex:1; padding:10px 0; border:none; background:transparent;
+      font-family:'Inter',sans-serif; font-size:0.82rem; font-weight:600;
+      color:var(--muted); cursor:pointer; transition:0.2s;
+      border-bottom: 2px solid transparent; margin-bottom:-1px;
+    }
+    .tab-btn.active { color:var(--cyan); border-bottom-color:var(--cyan); }
+    .auth-form-body { padding: 22px 28px 28px; }
+    .field { margin-bottom: 16px; }
+    .field label { font-size:0.73rem; color:var(--muted); font-weight:600; display:block; margin-bottom:6px; letter-spacing:0.5px; }
+    .field input {
+      width:100%; padding:11px 16px; border-radius:12px;
+      border:1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+      color:var(--text); font-family:'Inter',sans-serif; font-size:0.85rem;
+      outline:none; transition:0.2s;
+    }
+    .field input:focus { border-color:rgba(124,58,237,0.6); background:rgba(124,58,237,0.06); box-shadow:0 0 0 3px rgba(124,58,237,0.12); }
+    .field input::placeholder { color:rgba(255,255,255,0.2); }
+    .submit-btn {
+      width:100%; padding:13px; border:none; border-radius:14px; cursor:pointer;
+      background: linear-gradient(135deg, var(--violet), var(--indigo));
+      color:#fff; font-family:'Syne',sans-serif; font-size:0.95rem; font-weight:700;
+      letter-spacing:0.5px; transition:0.25s; margin-top:6px;
+      box-shadow: 0 8px 24px rgba(124,58,237,0.3);
+    }
+    .submit-btn:hover { transform:translateY(-2px); box-shadow:0 14px 32px rgba(124,58,237,0.5); }
+    .submit-btn:active { transform:translateY(0); }
+    .error-box {
+      background:rgba(244,63,94,0.1); border:1px solid rgba(244,63,94,0.3);
+      color:#fda4af; padding:10px 14px; border-radius:10px; font-size:0.78rem;
+      margin-top:12px; display:none;
+    }
+    .demo-hint {
+      margin-top: 18px; padding: 10px 14px; border-radius: 10px;
+      background: rgba(6,182,212,0.06); border:1px solid rgba(6,182,212,0.15);
+      font-size:0.7rem; color:var(--muted); text-align:center; line-height:1.5;
+    }
+    .demo-hint b { color:var(--cyan); }
+
+    /* ═══════════════════════════════════
+       DISEASE INFO SECTION
+    ═══════════════════════════════════ */
+    .section-block {
+      position: relative; z-index: 2;
+      padding: 80px 48px;
+      border-top: 1px solid var(--border);
+    }
+    .section-label {
+      display: flex; align-items: center; gap: 12px;
+      font-size: 0.65rem; font-weight:700; letter-spacing:4px; text-transform:uppercase;
+      color:var(--muted); margin-bottom:16px;
+    }
+    .section-label::before { content:''; flex:0 0 32px; height:1px; background:var(--muted); }
+    .section-h2 {
+      font-family: 'Syne', sans-serif; font-size: clamp(2rem, 3vw, 3rem);
+      font-weight: 800; letter-spacing:-1px; margin-bottom: 12px;
+    }
+    .section-desc { font-size:1rem; color:rgba(240,242,255,0.55); max-width:640px; margin-bottom:56px; line-height:1.7; }
+
+    /* Disease cards — ALL DIFFERENT SHAPES */
+    .disease-mosaic {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: auto;
+      gap: 20px;
+    }
+    .dis-card {
+      padding: 28px; border:1px solid; position:relative; overflow:hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+      cursor: default;
+    }
+    .dis-card:hover { transform: translateY(-6px); }
+    .dis-card .card-bg-img {
+      position: absolute; right: -20px; bottom: -20px;
+      font-size: 5rem; opacity: 0.06; pointer-events:none;
+      animation: cardImgFloat 8s ease-in-out infinite;
+      filter: saturate(0);
+    }
+    @keyframes cardImgFloat {
+      0%,100%{transform:scale(1) rotate(-5deg)}
+      50%{transform:scale(1.08) rotate(5deg)}
+    }
+    /* Shape variants */
+    .dis-card.shape-round { border-radius: 32px; }
+    .dis-card.shape-sharp { border-radius: 4px; }
+    .dis-card.shape-squircle { border-radius: 20px 4px 20px 4px; }
+    .dis-card.shape-pill-top { border-radius: 60px 60px 16px 16px; }
+    .dis-card.shape-asymm { border-radius: 4px 24px 4px 24px; }
+    .dis-card.shape-blob { border-radius: 24px 8px 32px 8px; }
+    /* Color variants */
+    .dis-card.c-violet { background:rgba(124,58,237,0.08); border-color:rgba(124,58,237,0.25); --card-accent:#7c3aed; }
+    .dis-card.c-rose { background:rgba(244,63,94,0.07); border-color:rgba(244,63,94,0.2); --card-accent:#f43f5e; }
+    .dis-card.c-cyan { background:rgba(6,182,212,0.07); border-color:rgba(6,182,212,0.2); --card-accent:#06b6d4; }
+    .dis-card.c-amber { background:rgba(245,158,11,0.07); border-color:rgba(245,158,11,0.2); --card-accent:#f59e0b; }
+    .dis-card.c-lime { background:rgba(132,204,22,0.07); border-color:rgba(132,204,22,0.2); --card-accent:#84cc16; }
+    .dis-card.c-fuchsia { background:rgba(217,70,239,0.07); border-color:rgba(217,70,239,0.2); --card-accent:#d946ef; }
+    .dis-card:hover { box-shadow: 0 24px 48px rgba(0,0,0,0.4), 0 0 0 1px var(--card-accent); }
+    .dis-card .top-stripe { position:absolute;top:0;left:0;right:0;height:3px;background:var(--card-accent); }
+    .dis-emoji { font-size:2.2rem; margin-bottom:14px; display:block; }
+    .dis-name { font-family:'Syne',sans-serif; font-size:1.1rem; font-weight:700; color:var(--card-accent); margin-bottom:8px; }
+    .dis-tag {
+      display:inline-block; padding:3px 10px; border-radius:60px; font-size:0.62rem; font-weight:700;
+      letter-spacing:0.5px; background:rgba(255,255,255,0.07); color:rgba(255,255,255,0.5);
+      margin-bottom:12px;
+    }
+    .dis-desc { font-size:0.82rem; color:rgba(240,242,255,0.6); line-height:1.65; margin-bottom:14px; }
+    .dis-stats { display:flex; gap:16px; flex-wrap:wrap; }
+    .dis-stat { }
+    .dis-stat-val { font-family:'Space Mono',monospace; font-size:0.95rem; font-weight:700; color:var(--card-accent); }
+    .dis-stat-lbl { font-size:0.6rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+
+    /* Wide card spans 2 columns */
+    .dis-card.wide { grid-column: span 2; }
+
+    /* ═══════════════════════════════════
+       OUTBREAKS SECTION
+    ═══════════════════════════════════ */
+    .outbreaks-section { background: rgba(255,255,255,0.012); }
+
+    .outbreak-timeline {
+      display: flex; flex-direction:column; gap:0;
+      border-left: 2px solid rgba(255,255,255,0.08);
+      margin-left: 20px; padding-left: 32px; margin-bottom: 40px;
+    }
+    .ob-item {
+      position: relative; padding:20px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .ob-item:last-child { border-bottom:none; }
+    .ob-dot {
+      position:absolute; left:-43px; top:50%; transform:translateY(-50%);
+      width:14px; height:14px; border-radius:50%;
+      border:2px solid var(--bg);
+      box-shadow: 0 0 12px var(--ob-color);
+    }
+    .ob-row { display:flex; align-items:flex-start; gap:20px; flex-wrap:wrap; }
+    .ob-state { font-family:'Syne',sans-serif; font-size:0.95rem; font-weight:700; min-width:160px; }
+    .ob-district { font-size:0.75rem; color:var(--muted); margin-top:2px; }
+    .ob-badge {
+      padding:4px 12px; border-radius:60px; font-size:0.65rem; font-weight:700;
+      letter-spacing:0.5px; text-transform:uppercase;
+      border:1px solid; display:inline-block;
+    }
+    .ob-badge.critical { border-color:rgba(244,63,94,0.5); background:rgba(244,63,94,0.1); color:#fda4af; }
+    .ob-badge.high { border-color:rgba(245,158,11,0.5); background:rgba(245,158,11,0.1); color:#fcd34d; }
+    .ob-badge.medium { border-color:rgba(132,204,22,0.4); background:rgba(132,204,22,0.08); color:#d9f99d; }
+    .ob-cases { font-family:'Space Mono',monospace; font-size:1.1rem; font-weight:700; }
+    .ob-trend {
+      font-size:0.7rem; font-weight:700;
+      display:flex; align-items:center; gap:4px;
+    }
+    .ob-trend.up { color:#fda4af; }
+    .ob-trend.dn { color:#6ee7b7; }
+    .ob-disease { font-size:0.78rem; color:var(--muted); margin-top:4px; }
+
+    .outbreak-cards {
+      display: grid; grid-template-columns: repeat(4,1fr); gap:16px;
+    }
+    .ob-card {
+      padding:20px; border:1px solid rgba(255,255,255,0.07);
+      border-radius:20px; background:rgba(255,255,255,0.02);
+      position:relative; overflow:hidden; transition:0.25s;
+    }
+    .ob-card:hover { transform:translateY(-4px); background:rgba(255,255,255,0.04); }
+    .ob-card-icon { font-size:1.6rem; margin-bottom:10px; }
+    .ob-card-loc { font-weight:700; font-size:0.88rem; margin-bottom:4px; }
+    .ob-card-dis { font-size:0.72rem; color:var(--muted); margin-bottom:10px; }
+    .ob-card-cases { font-family:'Space Mono',monospace; font-size:1.3rem; font-weight:700; }
+    .ob-card-bar { height:3px; border-radius:99px; margin-top:12px; background:rgba(255,255,255,0.08); overflow:hidden; }
+    .ob-card-fill { height:100%; border-radius:99px; transition:width 1s ease; }
+    .ob-card-stripe { position:absolute;top:0;left:0;right:0;height:2px; }
+
+    /* ═══════════════════════════════════
+       PREVENTION SECTION
+    ═══════════════════════════════════ */
+    .prevention-grid {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 20px;
+    }
+    .prev-card {
+      padding: 28px; border-radius:20px; border:1px solid rgba(255,255,255,0.07);
+      background: rgba(255,255,255,0.02); position:relative; overflow:hidden;
+      transition:0.3s;
+    }
+    .prev-card:hover { transform:translateY(-5px); background:rgba(255,255,255,0.035); }
+    .prev-card:nth-child(1) { border-radius: 60px 20px 20px 20px; }
+    .prev-card:nth-child(2) { border-radius: 4px; }
+    .prev-card:nth-child(3) { border-radius: 20px 60px 20px 20px; }
+    .prev-card:nth-child(4) { border-radius: 20px 20px 4px 20px; grid-column:span 2; }
+    .prev-card:nth-child(5) { border-radius: 20px 20px 60px 20px; }
+    .prev-card:nth-child(6) { border-radius: 4px 20px 20px 4px; grid-column:span 3; display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:center; }
+    .prev-num {
+      font-family:'Syne',sans-serif; font-size:3rem; font-weight:800;
+      opacity:0.12; position:absolute; top:16px; right:24px; line-height:1;
+    }
+    .prev-icon { font-size:2rem; margin-bottom:16px; }
+    .prev-title { font-family:'Syne',sans-serif; font-size:1rem; font-weight:700; margin-bottom:8px; }
+    .prev-body { font-size:0.82rem; color:rgba(240,242,255,0.55); line-height:1.7; }
+    .prev-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+    .prev-tag {
+      padding:3px 10px; border-radius:4px; font-size:0.65rem; font-weight:600;
+      background:rgba(255,255,255,0.07); color:rgba(255,255,255,0.5);
+      letter-spacing:0.3px;
+    }
+
+    /* accent borders on prev cards */
+    .prev-card:nth-child(1) { border-color:rgba(6,182,212,0.2); }
+    .prev-card:nth-child(2) { border-color:rgba(132,204,22,0.2); }
+    .prev-card:nth-child(3) { border-color:rgba(217,70,239,0.2); }
+    .prev-card:nth-child(4) { border-color:rgba(245,158,11,0.2); }
+    .prev-card:nth-child(5) { border-color:rgba(244,63,94,0.2); }
+    .prev-card:nth-child(6) { border-color:rgba(124,58,237,0.2); }
+
+    /* ── FLOATING VIRUS SVG (decorative) ── */
+    .virus-float {
+      position:absolute; opacity:0.12; pointer-events:none;
+      animation:virusFloat 15s ease-in-out infinite;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position:relative; z-index:2;
+      text-align:center; padding:20px; font-size:0.7rem; color:var(--muted);
+      border-top:1px solid var(--border);
+    }
+
+    /* ── TICKER ── */
+    .ticker {
+      position:relative; z-index:10;
+      background: linear-gradient(90deg,rgba(124,58,237,0.18),rgba(6,182,212,0.12));
+      border-bottom:1px solid var(--border);
+      overflow:hidden; height:32px; display:flex; align-items:center;
+    }
+    .ticker-badge {
+      background:var(--violet); color:#fff; font-size:0.62rem; font-weight:700;
+      padding:0 14px; height:100%; display:flex; align-items:center; letter-spacing:2px;
+      flex-shrink:0; z-index:2; white-space:nowrap;
+    }
+    .ticker-track {
+      display:flex; align-items:center; gap:48px; white-space:nowrap;
+      font-size:0.7rem; font-family:'Space Mono',monospace; color:var(--muted);
+      padding-left:24px; animation:scrollLeft 28s linear infinite;
+    }
+    .ticker-track em { color:var(--cyan); font-style:normal; margin-right:8px; }
+    @keyframes scrollLeft { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+    /* Responsive */
+    @media(max-width:900px) {
+      .hero-section { grid-template-columns:1fr; }
+      .hero-left { border-right:none; border-bottom:1px solid var(--border); padding:40px 24px; }
+      .auth-panel { padding:32px 20px; }
+      .disease-mosaic, .outbreak-cards, .prevention-grid { grid-template-columns:1fr; }
+      .dis-card.wide, .prev-card:nth-child(4), .prev-card:nth-child(6) { grid-column:span 1; }
+      .section-block { padding:56px 20px; }
+      .topnav { padding:14px 20px; }
+      .nav-links { display:none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── ANIMATED BG CANVAS ── -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- ── BACKGROUND IMAGERY ── -->
+<div class="bg-imagery">
+  <!-- DNA helix SVG left side -->
+  <svg class="bg-dna" width="260" height="700" viewBox="0 0 260 700" fill="none">
+    <defs>
+      <linearGradient id="dg1" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7c3aed"/>
+        <stop offset="50%" stop-color="#06b6d4"/>
+        <stop offset="100%" stop-color="#84cc16"/>
+      </linearGradient>
+    </defs>
+    <!-- DNA backbone strands -->
+    <path d="M80 0 Q180 50 80 100 Q-20 150 80 200 Q180 250 80 300 Q-20 350 80 400 Q180 450 80 500 Q-20 550 80 600 Q180 650 80 700" stroke="url(#dg1)" stroke-width="4" fill="none"/>
+    <path d="M180 0 Q80 50 180 100 Q280 150 180 200 Q80 250 180 300 Q280 350 180 400 Q80 450 180 500 Q280 550 180 600 Q80 650 180 700" stroke="url(#dg1)" stroke-width="4" fill="none"/>
+    <!-- rungs -->
+    <line x1="80" y1="50" x2="180" y2="50" stroke="#7c3aed" stroke-width="2.5" opacity="0.7"/>
+    <line x1="80" y1="150" x2="180" y2="150" stroke="#06b6d4" stroke-width="2.5" opacity="0.7"/>
+    <line x1="80" y1="250" x2="180" y2="250" stroke="#84cc16" stroke-width="2.5" opacity="0.7"/>
+    <line x1="80" y1="350" x2="180" y2="350" stroke="#7c3aed" stroke-width="2.5" opacity="0.7"/>
+    <line x1="80" y1="450" x2="180" y2="450" stroke="#06b6d4" stroke-width="2.5" opacity="0.7"/>
+    <line x1="80" y1="550" x2="180" y2="550" stroke="#f43f5e" stroke-width="2.5" opacity="0.7"/>
+    <line x1="80" y1="650" x2="180" y2="650" stroke="#f59e0b" stroke-width="2.5" opacity="0.7"/>
+    <!-- nodes -->
+    <circle cx="80" cy="50" r="6" fill="#7c3aed"/><circle cx="180" cy="50" r="6" fill="#7c3aed"/>
+    <circle cx="80" cy="150" r="6" fill="#06b6d4"/><circle cx="180" cy="150" r="6" fill="#06b6d4"/>
+    <circle cx="80" cy="250" r="6" fill="#84cc16"/><circle cx="180" cy="250" r="6" fill="#84cc16"/>
+    <circle cx="80" cy="350" r="6" fill="#f43f5e"/><circle cx="180" cy="350" r="6" fill="#f43f5e"/>
+    <circle cx="80" cy="450" r="6" fill="#d946ef"/><circle cx="180" cy="450" r="6" fill="#d946ef"/>
+    <circle cx="80" cy="550" r="6" fill="#06b6d4"/><circle cx="180" cy="550" r="6" fill="#06b6d4"/>
+    <circle cx="80" cy="650" r="6" fill="#f59e0b"/><circle cx="180" cy="650" r="6" fill="#f59e0b"/>
+  </svg>
+
+  <!-- Virus illustrations right side -->
+  <svg class="bg-dna" width="400" height="400" viewBox="0 0 400 400" style="right:-60px;left:auto;top:5%;opacity:0.05" fill="none">
+    <!-- Coronavirus-like shape -->
+    <circle cx="200" cy="200" r="80" stroke="#f43f5e" stroke-width="3"/>
+    <circle cx="200" cy="200" r="60" fill="rgba(244,63,94,0.1)" stroke="#f43f5e" stroke-width="1" stroke-dasharray="4 4"/>
+    <!-- spikes -->
+    <g stroke="#f43f5e" stroke-width="2.5">
+      <line x1="200" y1="120" x2="200" y2="90"/><circle cx="200" cy="85" r="7" fill="#f43f5e"/>
+      <line x1="280" y1="200" x2="310" y2="200"/><circle cx="315" cy="200" r="7" fill="#f43f5e"/>
+      <line x1="200" y1="280" x2="200" y2="310"/><circle cx="200" cy="315" r="7" fill="#f43f5e"/>
+      <line x1="120" y1="200" x2="90" y2="200"/><circle cx="85" cy="200" r="7" fill="#f43f5e"/>
+      <line x1="256" y1="144" x2="278" y2="122"/><circle cx="283" cy="117" r="6" fill="#7c3aed"/>
+      <line x1="256" y1="256" x2="278" y2="278"/><circle cx="283" cy="283" r="6" fill="#06b6d4"/>
+      <line x1="144" y1="256" x2="122" y2="278"/><circle cx="117" cy="283" r="6" fill="#84cc16"/>
+      <line x1="144" y1="144" x2="122" y2="122"/><circle cx="117" cy="117" r="6" fill="#f59e0b"/>
+    </g>
+  </svg>
+
+  <!-- Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- ── TICKER ── -->
+  <div class="ticker">
+    <div class="ticker-badge">⚡ LIVE INTEL</div>
+    <div class="ticker-track">
+      <span><em>🔴</em>Gorakhpur JE: 45% surge · 145 critical cases</span>
+      <span><em>🟡</em>Delhi Dengue: Phase 3 alert issued</span>
+      <span><em>🔴</em>Muzaffarpur AES: 89 new admissions today</span>
+      <span><em>🟢</em>Kerala Chikungunya: Containment progressing</span>
+      <span><em>🟡</em>Tamil Nadu Leptospirosis: Post-flood monitoring active</span>
+      <span><em>🔵</em>WHO: India surveillance report updated 2 hrs ago</span>
+      <!-- duplicate for seamless loop -->
+      <span><em>🔴</em>Gorakhpur JE: 45% surge · 145 critical cases</span>
+      <span><em>🟡</em>Delhi Dengue: Phase 3 alert issued</span>
+      <span><em>🔴</em>Muzaffarpur AES: 89 new admissions today</span>
+      <span><em>🟢</em>Kerala Chikungunya: Containment progressing</span>
+      <span><em>🟡</em>Tamil Nadu Leptospirosis: Post-flood monitoring active</span>
+      <span><em>🔵</em>WHO: India surveillance report updated 2 hrs ago</span>
+    </div>
+  </div>
+
+  <!-- ── NAV ── -->
+  <nav class="topnav">
+    <div class="logo-wrap">
+      <div class="logo-mark">🛡️</div>
+      <div>
+        <div class="logo-text">VIROSPEC</div>
+        <div class="logo-sub">Predict · Prevent · Protect</div>
+      </div>
+    </div>
+    <div class="nav-links">
+      <button class="nav-link" onclick="document.getElementById('diseases').scrollIntoView({behavior:'smooth'})">Diseases</button>
+      <button class="nav-link" onclick="document.getElementById('outbreaks').scrollIntoView({behavior:'smooth'})">Outbreaks</button>
+      <button class="nav-link" onclick="document.getElementById('prevention').scrollIntoView({behavior:'smooth'})">Prevention</button>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════════════════
+       HERO + AUTH
+  ══════════════════════════════════════ -->
+  <div class="hero-section">
+    <div class="hero-left">
+      <div class="overline">
+        <div class="overline-dot"></div>
+        India's #1 Disease Intelligence Platform
+      </div>
+      <h1 class="hero-h1">VIROSPEC</h1>
+      <div class="hero-tagline">⚡ Predict · Prevent · Protect ⚡</div>
+      <p class="hero-desc">
+        Real-time outbreak surveillance powered by AI. Monitoring IDSP, NCDC &amp; WHO data streams — delivering early warnings, state-wise tracking, and predictive modelling across India's disease landscape.
+      </p>
+      <div class="pills">
+        <span class="pill pill-v"><i class="fas fa-chart-line"></i> Live Dashboard</span>
+        <span class="pill pill-c"><i class="fas fa-bell"></i> IDSP Alerts</span>
+        <span class="pill pill-r"><i class="fas fa-robot"></i> AI Predictions</span>
+        <span class="pill pill-g"><i class="fas fa-map"></i> Outbreak Map</span>
+        <span class="pill pill-a"><i class="fas fa-syringe"></i> Vacc. Tracker</span>
+        <span class="pill pill-f"><i class="fas fa-radar"></i> Risk Radar</span>
+      </div>
+      <div class="stats-strip">
+        <div class="stat-unit">
+          <div class="stat-num" id="h1">24</div>
+          <div class="stat-label">Active Outbreaks</div>
+        </div>
+        <div class="stat-unit">
+          <div class="stat-num">84.2K</div>
+          <div class="stat-label">Cases Tracked</div>
+        </div>
+        <div class="stat-unit">
+          <div class="stat-num">22</div>
+          <div class="stat-label">States Monitored</div>
+        </div>
+        <div class="stat-unit">
+          <div class="stat-num">7</div>
+          <div class="stat-label">Predicted Hotspots</div>
+        </div>
+      </div>
+
+      <!-- Mini live chart SVG -->
+      <div class="chart-preview">
+        <div class="cp-label">VIROSPEC · LIVE CASE TREND</div>
+        <svg viewBox="0 0 500 120" fill="none" style="width:100%;height:auto">
+          <defs>
+            <linearGradient id="cg1" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#7c3aed" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+          <polyline points="0,90 70,80 140,68 210,74 280,52 350,38 420,22 500,10" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round"/>
+          <polyline points="0,105 70,100 140,95 210,98 280,88 350,82 420,74 500,62" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 3"/>
+          <polyline points="0,112 70,110 140,105 210,108 280,100 350,94 420,88 500,78" fill="none" stroke="#84cc16" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 4" opacity="0.7"/>
+          <circle cx="500" cy="10" r="5" fill="#7c3aed"><animate attributeName="r" values="4;7;4" dur="1.8s" repeatCount="indefinite"/></circle>
+          <circle cx="500" cy="62" r="4" fill="#06b6d4"><animate attributeName="r" values="3;6;3" dur="2.2s" repeatCount="indefinite"/></circle>
+          <circle cx="500" cy="78" r="3" fill="#84cc16"><animate attributeName="r" values="2;5;2" dur="1.5s" repeatCount="indefinite"/></circle>
+          <text x="4" y="108" fill="#7c3aed" font-size="8" font-family="Space Mono">Dengue</text>
+          <text x="4" y="117" fill="#06b6d4" font-size="8" font-family="Space Mono">Malaria</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- AUTH -->
+    <div class="auth-panel">
+      <div class="auth-box">
+        <div class="auth-header">
+          <div class="auth-title">🔐 Access VIROSPEC</div>
+          <div class="auth-sub">India's disease intelligence platform</div>
+        </div>
+        <div class="auth-tabs">
+          <button class="tab-btn active" id="tLogin">Login</button>
+          <button class="tab-btn" id="tSignup">Sign Up</button>
+        </div>
+
+        <!-- Login -->
+        <div class="auth-form-body" id="fLogin">
+          <div class="field">
+            <label><i class="fas fa-envelope" style="color:var(--cyan);margin-right:6px"></i>Email</label>
+            <input type="email" id="lEmail" placeholder="admin@virospec.gov.in" value="admin@virospec.gov.in">
+          </div>
+          <div class="field">
+            <label><i class="fas fa-lock" style="color:var(--violet);margin-right:6px"></i>Password</label>
+            <input type="password" id="lPass" placeholder="••••••••" value="admin123">
+          </div>
+          <button class="submit-btn" id="loginBtn"><i class="fas fa-arrow-right-to-bracket"></i> Enter Dashboard</button>
+          <div class="error-box" id="lErr"></div>
+          <div class="demo-hint"><i class="fas fa-flask"></i> Demo: <b>admin@virospec.gov.in</b> / <b>admin123</b></div>
+        </div>
+
+        <!-- Signup (hidden) -->
+        <div class="auth-form-body" id="fSignup" style="display:none">
+          <div class="field">
+            <label><i class="fas fa-user" style="color:var(--lime);margin-right:6px"></i>Full Name</label>
+            <input type="text" id="sName" placeholder="Dr. Rajesh Kumar">
+          </div>
+          <div class="field">
+            <label><i class="fas fa-envelope" style="color:var(--cyan);margin-right:6px"></i>Email</label>
+            <input type="email" id="sEmail" placeholder="user@virospec.gov.in">
+          </div>
+          <div class="field">
+            <label><i class="fas fa-lock" style="color:var(--violet);margin-right:6px"></i>Password</label>
+            <input type="password" id="sPass" placeholder="Create password">
+          </div>
+          <div class="field">
+            <label><i class="fas fa-check-circle" style="color:var(--emerald);margin-right:6px"></i>Confirm Password</label>
+            <input type="password" id="sConf" placeholder="Confirm password">
+          </div>
+          <button class="submit-btn" id="signupBtn" style="background:linear-gradient(135deg,var(--teal),var(--cyan))"><i class="fas fa-user-plus"></i> Create Account</button>
+          <div class="error-box" id="sErr"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       DISEASE INFO SECTION
+  ══════════════════════════════════════ -->
+  <section class="section-block" id="diseases">
+    <!-- decorative virus -->
+    <svg class="virus-float" width="200" height="200" viewBox="0 0 200 200" fill="none" style="top:40px;right:60px;opacity:0.06">
+      <circle cx="100" cy="100" r="45" stroke="#84cc16" stroke-width="3"/>
+      <circle cx="100" cy="100" r="32" fill="rgba(132,204,22,0.08)" stroke="#84cc16" stroke-width="1" stroke-dasharray="3 3"/>
+      <g stroke="#84cc16" stroke-width="2">
+        <line x1="100" y1="55" x2="100" y2="36"/><circle cx="100" cy="32" r="5" fill="#84cc16"/>
+        <line x1="145" y1="100" x2="164" y2="100"/><circle cx="168" cy="100" r="5" fill="#06b6d4"/>
+        <line x1="100" y1="145" x2="100" y2="164"/><circle cx="100" cy="168" r="5" fill="#f43f5e"/>
+        <line x1="55" y1="100" x2="36" y2="100"/><circle cx="32" cy="100" r="5" fill="#7c3aed"/>
+        <line x1="132" y1="68" x2="146" y2="54"/><circle cx="150" cy="50" r="4" fill="#f59e0b"/>
+        <line x1="132" y1="132" x2="146" y2="146"/><circle cx="150" cy="150" r="4" fill="#d946ef"/>
+        <line x1="68" y1="132" x2="54" y2="146"/><circle cx="50" cy="150" r="4" fill="#06b6d4"/>
+        <line x1="68" y1="68" x2="54" y2="54"/><circle cx="50" cy="50" r="4" fill="#84cc16"/>
+      </g>
+    </svg>
+
+    <div class="section-label">Disease Library</div>
+    <h2 class="section-h2">Know Your <span style="background:linear-gradient(130deg,var(--cyan),var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent">Threats</span></h2>
+    <p class="section-desc">Understanding these diseases is the first line of defence. VIROSPEC tracks all active outbreak-prone illnesses across India with real-time intelligence.</p>
+
+    <div class="disease-mosaic">
+
+      <!-- DENGUE -->
+      <div class="dis-card shape-round c-rose">
+        <div class="top-stripe"></div>
+        <div class="card-bg-img">🦟</div>
+        <span class="dis-emoji">🦟</span>
+        <div class="dis-name">Dengue Fever</div>
+        <div class="dis-tag">Vector-Borne · Viral</div>
+        <p class="dis-desc">Transmitted by <em>Aedes aegypti</em> mosquitoes. Characterised by high fever, severe headache, pain behind the eyes, joint &amp; muscle pain, rash, and mild bleeding. Severe dengue can cause haemorrhage and shock.</p>
+        <div class="dis-stats">
+          <div class="dis-stat"><div class="dis-stat-val">6,890</div><div class="dis-stat-lbl">Active Cases</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">↑ 31%</div><div class="dis-stat-lbl">7d Trend</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">0.9%</div><div class="dis-stat-lbl">CFR</div></div>
+        </div>
+      </div>
+
+      <!-- MALARIA -->
+      <div class="dis-card shape-sharp c-emerald" style="--card-accent:#10b981;background:rgba(16,185,129,0.07);border-color:rgba(16,185,129,0.2)">
+        <div class="top-stripe"></div>
+        <div class="card-bg-img">🦠</div>
+        <span class="dis-emoji">🌡️</span>
+        <div class="dis-name">Malaria</div>
+        <div class="dis-tag">Parasitic · Vector-Borne</div>
+        <p class="dis-desc">Caused by <em>Plasmodium</em> parasites spread by <em>Anopheles</em> mosquitoes. Cyclical fevers, chills, sweating, anaemia, and in severe cases — cerebral malaria with neurological complications.</p>
+        <div class="dis-stats">
+          <div class="dis-stat"><div class="dis-stat-val">990</div><div class="dis-stat-lbl">Active Cases</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">↑ 9%</div><div class="dis-stat-lbl">7d Trend</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">1.2%</div><div class="dis-stat-lbl">CFR</div></div>
+        </div>
+      </div>
+
+      <!-- JE -->
+      <div class="dis-card shape-squircle c-amber">
+        <div class="top-stripe"></div>
+        <div class="card-bg-img">🧠</div>
+        <span class="dis-emoji">🧠</span>
+        <div class="dis-name">Japanese Encephalitis</div>
+        <div class="dis-tag">Viral · Neurological</div>
+        <p class="dis-desc">Flavivirus transmitted by <em>Culex</em> mosquitoes in rice-paddy regions. Causes brain inflammation with rapid onset of fever, headache, vomiting, mental confusion, and seizures. High mortality risk.</p>
+        <div class="dis-stats">
+          <div class="dis-stat"><div class="dis-stat-val">243</div><div class="dis-stat-lbl">Active Cases</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">↑ 45%</div><div class="dis-stat-lbl">7d Trend</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">18.4%</div><div class="dis-stat-lbl">CFR</div></div>
+        </div>
+      </div>
+
+      <!-- CHIKUNGUNYA - wide -->
+      <div class="dis-card shape-asymm c-fuchsia wide">
+        <div class="top-stripe"></div>
+        <div class="card-bg-img">🦟</div>
+        <span class="dis-emoji">🦟</span>
+        <div class="dis-name">Chikungunya</div>
+        <div class="dis-tag">Arboviral · Vector-Borne</div>
+        <p class="dis-desc">An alphavirus spread by <em>Aedes</em> mosquitoes (same vector as dengue). Presents with fever and severe, often debilitating joint pain — the name means "to walk bent over." Joint pain can persist for months. Rarely fatal but highly incapacitating, causing significant economic burden in outbreak zones. Kerala and coastal Karnataka are current hotspots.</p>
+        <div class="dis-stats">
+          <div class="dis-stat"><div class="dis-stat-val">890</div><div class="dis-stat-lbl">Active Cases</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">↑ 18%</div><div class="dis-stat-lbl">7d Trend</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">0.1%</div><div class="dis-stat-lbl">CFR</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">Kerala</div><div class="dis-stat-lbl">Top State</div></div>
+        </div>
+      </div>
+
+      <!-- LEPTOSPIROSIS -->
+      <div class="dis-card shape-blob c-cyan">
+        <div class="top-stripe"></div>
+        <div class="card-bg-img">💧</div>
+        <span class="dis-emoji">💧</span>
+        <div class="dis-name">Leptospirosis</div>
+        <div class="dis-tag">Bacterial · Zoonotic</div>
+        <p class="dis-desc">Bacterial infection from <em>Leptospira</em> species spread via contaminated floodwater and animal urine. Causes jaundice, kidney failure, and haemorrhage (Weil's disease) in severe cases. Peaks post-monsoon.</p>
+        <div class="dis-stats">
+          <div class="dis-stat"><div class="dis-stat-val">2,420</div><div class="dis-stat-lbl">Active Cases</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">↑ 12%</div><div class="dis-stat-lbl">7d Trend</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">2.8%</div><div class="dis-stat-lbl">CFR</div></div>
+        </div>
+      </div>
+
+      <!-- AES -->
+      <div class="dis-card shape-pill-top c-violet">
+        <div class="top-stripe"></div>
+        <div class="card-bg-img">⚡</div>
+        <span class="dis-emoji">⚡</span>
+        <div class="dis-name">Acute Encephalitis Syndrome</div>
+        <div class="dis-tag">Multi-aetiology · Critical</div>
+        <p class="dis-desc">AES is a clinical syndrome — not a single disease — involving fever, altered consciousness, and neurological symptoms. In Bihar's Muzaffarpur, hypoglycaemia from litchi toxins (MCPG) is a major cause in malnourished children. Requires intensive care.</p>
+        <div class="dis-stats">
+          <div class="dis-stat"><div class="dis-stat-val">89</div><div class="dis-stat-lbl">Active Cases</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">↑ 28%</div><div class="dis-stat-lbl">7d Trend</div></div>
+          <div class="dis-stat"><div class="dis-stat-val">8.5%</div><div class="dis-stat-lbl">CFR</div></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       OUTBREAKS SECTION
+  ══════════════════════════════════════ -->
+  <section class="section-block outbreaks-section" id="outbreaks">
+    <div class="section-label">Active Intelligence</div>
+    <h2 class="section-h2">Current <span style="background:linear-gradient(130deg,var(--rose),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent">Outbreaks</span></h2>
+    <p class="section-desc">Live outbreak status across India. Data sourced from IDSP, state health departments, and WHO field reports. Updated every 6 hours.</p>
+
+    <!-- Summary Cards -->
+    <div class="outbreak-cards" style="margin-bottom:40px">
+      <div class="ob-card" style="--ob-clr:#f43f5e">
+        <div class="ob-card-stripe" style="background:linear-gradient(90deg,#f43f5e,#f59e0b)"></div>
+        <div class="ob-card-icon">🔴</div>
+        <div class="ob-card-loc">Gorakhpur, UP</div>
+        <div class="ob-card-dis">Japanese Encephalitis</div>
+        <div class="ob-card-cases" style="color:#fda4af">145 <span style="font-size:0.7rem;color:var(--muted)">cases</span></div>
+        <div style="font-size:0.68rem;color:#fda4af;margin-top:4px">↑ 45% · CRITICAL</div>
+        <div class="ob-card-bar"><div class="ob-card-fill" style="width:94%;background:linear-gradient(90deg,#f43f5e,#f59e0b)"></div></div>
+      </div>
+      <div class="ob-card">
+        <div class="ob-card-stripe" style="background:linear-gradient(90deg,#7c3aed,#d946ef)"></div>
+        <div class="ob-card-icon">🦟</div>
+        <div class="ob-card-loc">Pune, Maharashtra</div>
+        <div class="ob-card-dis">Dengue Fever</div>
+        <div class="ob-card-cases" style="color:#c4b5fd">2,340 <span style="font-size:0.7rem;color:var(--muted)">cases</span></div>
+        <div style="font-size:0.68rem;color:#fcd34d;margin-top:4px">↑ 23% · HIGH</div>
+        <div class="ob-card-bar"><div class="ob-card-fill" style="width:70%;background:linear-gradient(90deg,#7c3aed,#d946ef)"></div></div>
+      </div>
+      <div class="ob-card">
+        <div class="ob-card-stripe" style="background:linear-gradient(90deg,#06b6d4,#84cc16)"></div>
+        <div class="ob-card-icon">💧</div>
+        <div class="ob-card-loc">Chennai, Tamil Nadu</div>
+        <div class="ob-card-dis">Leptospirosis</div>
+        <div class="ob-card-cases" style="color:#67e8f9">2,100 <span style="font-size:0.7rem;color:var(--muted)">cases</span></div>
+        <div style="font-size:0.68rem;color:#fcd34d;margin-top:4px">↑ 12% · MEDIUM</div>
+        <div class="ob-card-bar"><div class="ob-card-fill" style="width:41%;background:linear-gradient(90deg,#06b6d4,#84cc16)"></div></div>
+      </div>
+      <div class="ob-card">
+        <div class="ob-card-stripe" style="background:linear-gradient(90deg,#f43f5e,#d946ef)"></div>
+        <div class="ob-card-icon">🧠</div>
+        <div class="ob-card-loc">Muzaffarpur, Bihar</div>
+        <div class="ob-card-dis">Acute Encephalitis</div>
+        <div class="ob-card-cases" style="color:#fda4af">89 <span style="font-size:0.7rem;color:var(--muted)">cases</span></div>
+        <div style="font-size:0.68rem;color:#fda4af;margin-top:4px">↑ 28% · CRITICAL</div>
+        <div class="ob-card-bar"><div class="ob-card-fill" style="width:82%;background:linear-gradient(90deg,#f43f5e,#d946ef)"></div></div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;flex-wrap:wrap">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:24px;color:rgba(240,242,255,0.8)">State-wise Outbreak Timeline</div>
+        <div class="outbreak-timeline">
+          <div class="ob-item">
+            <div class="ob-dot" style="background:#f43f5e;--ob-color:#f43f5e"></div>
+            <div class="ob-row">
+              <div><div class="ob-state">Uttar Pradesh</div><div class="ob-district">Gorakhpur District</div></div>
+              <div><span class="ob-badge critical">Critical</span></div>
+              <div><div class="ob-cases" style="color:#fda4af">145</div><div class="ob-disease">🧠 Japanese Encephalitis</div></div>
+              <div class="ob-trend up"><i class="fas fa-arrow-trend-up"></i> +45%</div>
+            </div>
+          </div>
+          <div class="ob-item">
+            <div class="ob-dot" style="background:#f43f5e;--ob-color:#f43f5e"></div>
+            <div class="ob-row">
+              <div><div class="ob-state">Bihar</div><div class="ob-district">Muzaffarpur</div></div>
+              <div><span class="ob-badge critical">Critical</span></div>
+              <div><div class="ob-cases" style="color:#fda4af">89</div><div class="ob-disease">⚡ Acute Encephalitis</div></div>
+              <div class="ob-trend up"><i class="fas fa-arrow-trend-up"></i> +28%</div>
+            </div>
+          </div>
+          <div class="ob-item">
+            <div class="ob-dot" style="background:#f59e0b;--ob-color:#f59e0b"></div>
+            <div class="ob-row">
+              <div><div class="ob-state">Maharashtra</div><div class="ob-district">Pune</div></div>
+              <div><span class="ob-badge high">High</span></div>
+              <div><div class="ob-cases" style="color:#fcd34d">2,340</div><div class="ob-disease">🦟 Dengue</div></div>
+              <div class="ob-trend up"><i class="fas fa-arrow-trend-up"></i> +23%</div>
+            </div>
+          </div>
+          <div class="ob-item">
+            <div class="ob-dot" style="background:#f59e0b;--ob-color:#f59e0b"></div>
+            <div class="ob-row">
+              <div><div class="ob-state">West Bengal</div><div class="ob-district">Kolkata</div></div>
+              <div><span class="ob-badge high">High</span></div>
+              <div><div class="ob-cases" style="color:#fcd34d">1,890</div><div class="ob-disease">🦟 Dengue</div></div>
+              <div class="ob-trend up"><i class="fas fa-arrow-trend-up"></i> +31%</div>
+            </div>
+          </div>
+          <div class="ob-item">
+            <div class="ob-dot" style="background:#84cc16;--ob-color:#84cc16"></div>
+            <div class="ob-row">
+              <div><div class="ob-state">Tamil Nadu</div><div class="ob-district">Chennai</div></div>
+              <div><span class="ob-badge medium">Medium</span></div>
+              <div><div class="ob-cases" style="color:#d9f99d">2,100</div><div class="ob-disease">💧 Leptospirosis</div></div>
+              <div class="ob-trend up"><i class="fas fa-arrow-trend-up"></i> +12%</div>
+            </div>
+          </div>
+          <div class="ob-item">
+            <div class="ob-dot" style="background:#84cc16;--ob-color:#84cc16"></div>
+            <div class="ob-row">
+              <div><div class="ob-state">Gujarat</div><div class="ob-district">Ahmedabad</div></div>
+              <div><span class="ob-badge medium">Medium</span></div>
+              <div><div class="ob-cases" style="color:#d9f99d">430</div><div class="ob-disease">🦠 Malaria</div></div>
+              <div class="ob-trend dn"><i class="fas fa-arrow-trend-down"></i> −5%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:24px;color:rgba(240,242,255,0.8)">National Alert Summary</div>
+        <!-- Alert boxes - each different style -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="padding:16px 20px;border-radius:4px 16px 4px 16px;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.25);display:flex;align-items:flex-start;gap:14px">
+            <div style="font-size:1.4rem;flex-shrink:0">🔴</div>
+            <div><div style="font-size:0.82rem;font-weight:600;margin-bottom:3px">Gorakhpur: 12 new JE admissions (last 2h)</div><div style="font-size:0.72rem;color:var(--muted)">ICU capacity at 94% · Today, 08:14</div></div>
+          </div>
+          <div style="padding:16px 20px;border-radius:20px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);display:flex;align-items:flex-start;gap:14px">
+            <div style="font-size:1.4rem;flex-shrink:0">🟡</div>
+            <div><div style="font-size:0.82rem;font-weight:600;margin-bottom:3px">Delhi Dengue positive rate: 28% in South Delhi</div><div style="font-size:0.72rem;color:var(--muted)">Phase 3 alert issued · Today, 07:50</div></div>
+          </div>
+          <div style="padding:16px 20px;border-radius:60px;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.25);display:flex;align-items:flex-start;gap:14px">
+            <div style="font-size:1.4rem;flex-shrink:0">🔴</div>
+            <div><div style="font-size:0.82rem;font-weight:600;margin-bottom:3px">Muzaffarpur: AES — 3 paediatric fatalities</div><div style="font-size:0.72rem;color:var(--muted)">Today, 06:30</div></div>
+          </div>
+          <div style="padding:16px 20px;border-radius:12px 4px 12px 4px;background:rgba(6,182,212,0.07);border:1px solid rgba(6,182,212,0.2);display:flex;align-items:flex-start;gap:14px">
+            <div style="font-size:1.4rem;flex-shrink:0">🔵</div>
+            <div><div style="font-size:0.82rem;font-weight:600;margin-bottom:3px">WHO: Vector density elevated · Indo-Gangetic plain</div><div style="font-size:0.72rem;color:var(--muted)">Today, 05:55</div></div>
+          </div>
+          <div style="padding:16px 20px;border-radius:8px;background:rgba(132,204,22,0.07);border:1px solid rgba(132,204,22,0.2);display:flex;align-items:flex-start;gap:14px">
+            <div style="font-size:1.4rem;flex-shrink:0">🟢</div>
+            <div><div style="font-size:0.82rem;font-weight:600;margin-bottom:3px">Kerala: 22% reduction in new Chikungunya cases</div><div style="font-size:0.72rem;color:var(--muted)">Containment progressing · Today, 02:00</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       PREVENTION SECTION
+  ══════════════════════════════════════ -->
+  <section class="section-block" id="prevention">
+    <div class="section-label">Public Health</div>
+    <h2 class="section-h2">Prevention &amp; <span style="background:linear-gradient(130deg,var(--violet),var(--fuchsia));-webkit-background-clip:text;background-clip:text;color:transparent">Control</span></h2>
+    <p class="section-desc">Evidence-based prevention measures recommended by NCDC, WHO, and IDSP to reduce outbreak risk and protect communities.</p>
+
+    <div class="prevention-grid">
+
+      <!-- 1 -->
+      <div class="prev-card">
+        <div class="prev-num">01</div>
+        <div class="prev-icon">🦟</div>
+        <div class="prev-title" style="color:#67e8f9">Vector Control</div>
+        <p class="prev-body">Eliminate mosquito breeding sites by removing standing water from containers, flower pots, coolers, and tyres. Use larvicides in open water bodies. Deploy insecticide-treated bed nets in high-risk areas. Indoor Residual Spraying (IRS) with approved insecticides.</p>
+        <div class="prev-tags">
+          <span class="prev-tag">Anti-larval</span>
+          <span class="prev-tag">Fogging</span>
+          <span class="prev-tag">IRS</span>
+          <span class="prev-tag">Bed Nets</span>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <div class="prev-card">
+        <div class="prev-num">02</div>
+        <div class="prev-icon">💉</div>
+        <div class="prev-title" style="color:#d9f99d">Vaccination Campaigns</div>
+        <p class="prev-body">JE vaccine (SA 14-14-2) under India's Universal Immunisation Programme. Maintain vaccine cold chain integrity. Conduct pre-monsoon vaccination drives in endemic districts. Track coverage with real-time dashboards to identify underserved populations.</p>
+        <div class="prev-tags">
+          <span class="prev-tag">JE Vaccine</span>
+          <span class="prev-tag">Cold Chain</span>
+          <span class="prev-tag">UIP</span>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="prev-card">
+        <div class="prev-num">03</div>
+        <div class="prev-icon">🚰</div>
+        <div class="prev-title" style="color:#f0abfc">Water &amp; Sanitation</div>
+        <p class="prev-body">Ensure safe water supply and proper sewage management to prevent leptospirosis and other waterborne diseases. Post-flood chlorination of water sources. Promote WASH practices — handwashing with soap, safe food handling, and open defecation-free communities.</p>
+        <div class="prev-tags">
+          <span class="prev-tag">WASH</span>
+          <span class="prev-tag">Chlorination</span>
+          <span class="prev-tag">Sewage</span>
+          <span class="prev-tag">Hygiene</span>
+        </div>
+      </div>
+
+      <!-- 4 - wide -->
+      <div class="prev-card">
+        <div class="prev-num">04</div>
+        <div class="prev-icon">🏥</div>
+        <div class="prev-title" style="color:#fcd34d">Surveillance &amp; Early Warning</div>
+        <p class="prev-body">IDSP's P, L, S form reporting enables rapid detection. Weekly disease surveillance reports from district health officers. Integrated Health Information Platform (IHIP) for real-time case reporting. VIROSPEC's AI models provide 14-day outbreak forecasts to enable proactive resource deployment and prevent healthcare system overload.</p>
+        <div class="prev-tags">
+          <span class="prev-tag">IDSP</span>
+          <span class="prev-tag">IHIP</span>
+          <span class="prev-tag">AI Forecast</span>
+          <span class="prev-tag">Rapid Response</span>
+        </div>
+      </div>
+
+      <!-- 5 -->
+      <div class="prev-card">
+        <div class="prev-num">05</div>
+        <div class="prev-icon">🧴</div>
+        <div class="prev-title" style="color:#fda4af">Personal Protection</div>
+        <p class="prev-body">Use DEET-based repellents, wear long-sleeved clothing in high-risk zones. Avoid outdoor activities during peak mosquito hours (dusk and dawn). Screen windows and doors. Rubber boots and gloves when working in flooded areas (leptospirosis prevention).</p>
+        <div class="prev-tags">
+          <span class="prev-tag">Repellents</span>
+          <span class="prev-tag">PPE</span>
+          <span class="prev-tag">Screening</span>
+        </div>
+      </div>
+
+      <!-- 6 - full width -->
+      <div class="prev-card" style="grid-column:span 3;border-radius:20px;display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:center">
+        <div style="font-size:4rem;flex-shrink:0">📢</div>
+        <div>
+          <div class="prev-num" style="position:static;font-size:1rem;opacity:0.3;font-family:'Space Mono';margin-bottom:6px">06</div>
+          <div class="prev-title" style="color:#c4b5fd;font-size:1.1rem">Community Education &amp; Risk Communication</div>
+          <p class="prev-body" style="max-width:900px">IEC (Information, Education &amp; Communication) campaigns across Doordarshan, AIR, and social media in regional languages. Training of ASHA workers and ANMs for community-level surveillance. Rapid rumour management to counter misinformation during outbreaks. School awareness programmes in endemic districts before monsoon season. Collaboration with gram panchayats for local vector control ownership.</p>
+          <div class="prev-tags" style="margin-top:14px">
+            <span class="prev-tag">IEC</span><span class="prev-tag">ASHA Workers</span><span class="prev-tag">ANMs</span><span class="prev-tag">Doordarshan</span><span class="prev-tag">Panchayat</span><span class="prev-tag">Schools</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CTA to dashboard -->
+  <section style="position:relative;z-index:2;padding:60px 48px;text-align:center;border-top:1px solid var(--border)">
+    <div style="max-width:600px;margin:0 auto">
+      <div style="font-size:2.2rem;margin-bottom:12px">🚀</div>
+      <h3 style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;margin-bottom:12px;background:linear-gradient(130deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent">Ready to track outbreaks live?</h3>
+      <p style="color:var(--muted);font-size:0.95rem;margin-bottom:28px;line-height:1.7">Log in to access the full dashboard — interactive outbreak maps, AI forecasts, and real-time analytics.</p>
+      <button onclick="window.scrollTo({top:0,behavior:'smooth'})" style="padding:14px 36px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--violet),var(--indigo));color:#fff;font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 12px 32px rgba(124,58,237,0.4);transition:0.25s" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='none'">
+        <i class="fas fa-arrow-up-right-from-square"></i> Go to Dashboard Login
+      </button>
+    </div>
+  </section>
+
+  <footer>VIROSPEC — AI-powered outbreak intelligence &nbsp;|&nbsp; Data: IDSP · NCDC · WHO &nbsp;|&nbsp; © 2025 &nbsp;|&nbsp; Built for India's public health</footer>
+
+</div><!-- end page-wrap -->
+
+<script>
+// ── Particle canvas background ──
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const colors = ['rgba(124,58,237,', 'rgba(6,182,212,', 'rgba(132,204,22,', 'rgba(244,63,94,', 'rgba(245,158,11,', 'rgba(217,70,239,'];
+for(let i = 0; i < 80; i++) {
+  particles.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 2 + 0.5,
+    dx: (Math.random() - 0.5) * 0.4,
+    dy: (Math.random() - 0.5) * 0.4,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  });
+}
+
+function drawFrame() {
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fillStyle = p.color + '0.7)';
+    ctx.fill();
+    p.x += p.dx; p.y += p.dy;
+    if(p.x < 0) p.x = W; if(p.x > W) p.x = 0;
+    if(p.y < 0) p.y = H; if(p.y > H) p.y = 0;
+  });
+  // draw connecting lines
+  for(let i=0;i<particles.length;i++) {
+    for(let j=i+1;j<particles.length;j++) {
+      const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist < 120) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(124,58,237,${0.12*(1-dist/120)})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(drawFrame);
+}
+drawFrame();
+
+// ── Auth tabs ──
+const tLogin = document.getElementById('tLogin');
+const tSignup = document.getElementById('tSignup');
+const fLogin = document.getElementById('fLogin');
+const fSignup = document.getElementById('fSignup');
+
+tLogin.addEventListener('click', () => {
+  tLogin.classList.add('active'); tSignup.classList.remove('active');
+  fLogin.style.display = 'block'; fSignup.style.display = 'none';
+});
+tSignup.addEventListener('click', () => {
+  tSignup.classList.add('active'); tLogin.classList.remove('active');
+  fSignup.style.display = 'block'; fLogin.style.display = 'none';
+});
+
+// ── Login ──
+document.getElementById('loginBtn').addEventListener('click', () => {
+  const email = document.getElementById('lEmail').value.trim();
+  const pass = document.getElementById('lPass').value;
+  const err = document.getElementById('lErr');
+  if(!email || !pass) { err.textContent='Email and password are required.'; err.style.display='block'; return; }
+  const users = JSON.parse(localStorage.getItem('virospec_users')||'[]');
+  const isAdmin = email==='admin@virospec.gov.in' && pass==='admin123';
+  const validUser = users.find(u=>u.email===email && u.password===pass);
+  if(isAdmin || validUser) {
+    sessionStorage.setItem('virospec_logged_in','true');
+    sessionStorage.setItem('virospec_user_email',email);
+    window.location.href='dashboard.html';
+  } else {
+    err.textContent='Invalid credentials. Try admin@virospec.gov.in / admin123';
+    err.style.display='block';
+  }
+});
+
+// ── Signup ──
+document.getElementById('signupBtn').addEventListener('click', () => {
+  const name=document.getElementById('sName').value.trim();
+  const email=document.getElementById('sEmail').value.trim();
+  const pass=document.getElementById('sPass').value;
+  const conf=document.getElementById('sConf').value;
+  const err=document.getElementById('sErr');
+  if(!name||!email||!pass){err.textContent='All fields are required.';err.style.display='block';return;}
+  if(pass!==conf){err.textContent='Passwords do not match.';err.style.display='block';return;}
+  if(pass.length<4){err.textContent='Password must be at least 4 characters.';err.style.display='block';return;}
+  const users=JSON.parse(localStorage.getItem('virospec_users')||'[]');
+  if(users.find(u=>u.email===email)){err.textContent='Email already registered. Please login.';err.style.display='block';return;}
+  users.push({name,email,password:pass});
+  localStorage.setItem('virospec_users',JSON.stringify(users));
+  tLogin.click();
+  document.getElementById('lEmail').value=email;
+  document.getElementById('lErr').textContent='Account created! You can now log in.';
+  document.getElementById('lErr').style.color='#6ee7b7';
+  document.getElementById('lErr').style.background='rgba(16,185,129,0.1)';
+  document.getElementById('lErr').style.borderColor='rgba(16,185,129,0.3)';
+  document.getElementById('lErr').style.display='block';
+});
+
+// ── Scroll animations ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      e.target.style.opacity = '1';
+      e.target.style.transform = 'translateY(0)';
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.dis-card, .ob-card, .prev-card, .ob-item').forEach(el => {
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(24px)';
+  el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+  observer.observe(el);
+});
+</script>
+</body>
+</html>
